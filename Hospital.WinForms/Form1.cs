@@ -1,58 +1,70 @@
-
-using Hospital.Model;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Windows.Forms;
-using Hospital.BusinessLogical;
+п»їusing Hospital.Shared;
 
 namespace Hospital.WinForms
 {
-    public partial class Form1 : Form
+    /// <summary>
+    /// Р“Р»Р°РІРЅР°СЏ С„РѕСЂРјР° РїСЂРёР»РѕР¶РµРЅРёСЏ. Р’ Р°СЂС…РёС‚РµРєС‚СѓСЂРµ MVP СЏРІР»СЏРµС‚СЃСЏ РїР°СЃСЃРёРІРЅС‹Рј
+    /// РїСЂРµРґСЃС‚Р°РІР»РµРЅРёРµРј: РЅРµ РѕР±СЂР°С‰Р°РµС‚СЃСЏ Рє РјРѕРґРµР»Рё Рё РЅРµ РїСЂРѕРІРµСЂСЏРµС‚ РґР°РЅРЅС‹Рµ,
+    /// РіРµРЅРµСЂРёСЂСѓРµС‚ СЃРѕР±С‹С‚РёСЏ РґР»СЏ Presenter'Р° Рё РѕС‚СЂРёСЃРѕРІС‹РІР°РµС‚ РїРµСЂРµРґР°РЅРЅС‹Рµ РµРјСѓ DTO.
+    /// </summary>
+    public partial class Form1 : Form, IView
     {
-        private Logic _logic;
-        private Doctor _currentDoctor;
-        private bool _isEditMode = false;
+        /// <summary>РРґРµРЅС‚РёС„РёРєР°С‚РѕСЂ РІСЂР°С‡Р°, РІС‹Р±СЂР°РЅРЅРѕРіРѕ РІ С‚Р°Р±Р»РёС†Рµ (РїСѓСЃС‚Рѕ вЂ” РЅРµ РІС‹Р±СЂР°РЅ).</summary>
+        private string _selectedId = string.Empty;
 
-        public Form1(Logic logic)
+        /// <summary>Р—Р°РїСЂРѕС€РµРЅРѕ РґРѕР±Р°РІР»РµРЅРёРµ РІСЂР°С‡Р°.</summary>
+        public event EventHandler<DoctorInputEventArgs>? AddDoctorRequested;
+
+        /// <summary>Р—Р°РїСЂРѕС€РµРЅРѕ РёР·РјРµРЅРµРЅРёРµ РІСЂР°С‡Р°.</summary>
+        public event EventHandler<DoctorInputEventArgs>? UpdateDoctorRequested;
+
+        /// <summary>Р—Р°РїСЂРѕС€РµРЅРѕ СѓРґР°Р»РµРЅРёРµ РІСЂР°С‡Р°.</summary>
+        public event EventHandler<DoctorIdEventArgs>? DeleteDoctorRequested;
+
+        /// <summary>Р—Р°РїСЂРѕС€РµРЅ РІС‹РІРѕРґ СЃРїРёСЃРєР° РІСЂР°С‡РµР№.</summary>
+        public event EventHandler? ShowDoctorsRequested;
+
+        /// <summary>Р—Р°РїСЂРѕС€РµРЅР° РіСЂСѓРїРїРёСЂРѕРІРєР° РїРѕ СЃРїРµС†РёР°Р»РёР·Р°С†РёРё.</summary>
+        public event EventHandler? GroupBySpecializationRequested;
+
+        /// <summary>Р—Р°РїСЂРѕС€РµРЅ РїРѕРёСЃРє РІСЂР°С‡РµР№ РїРѕ СЃС‚Р°Р¶Сѓ.</summary>
+        public event EventHandler<MinExperienceEventArgs>? FindByExperienceRequested;
+
+        public Form1()
         {
             InitializeComponent();
 
-            _logic = logic;
-
-            InitializeSpecializations();
-            RefreshDataGridView();
+            comboBoxSpecialization.DropDownStyle = ComboBoxStyle.DropDownList;
             dataGridViewDoctors.Visible = false;
         }
 
         /// <summary>
-        /// Инициализация выпающего списка специализаций доступными значениями
+        /// РџСЂРё РїРµСЂРІРѕРј РїРѕРєР°Р·Рµ С„РѕСЂРјС‹ Р·Р°РїСЂР°С€РёРІР°РµС‚ Сѓ Presenter'Р° РґР°РЅРЅС‹Рµ РґР»СЏ С‚Р°Р±Р»РёС†С‹.
         /// </summary>
-        private void InitializeSpecializations()
+        protected override void OnShown(EventArgs e)
         {
-            comboBoxSpecialization.Items.Clear();
-            comboBoxSpecialization.Items.AddRange(new string[] {
-                "Кардиолог",
-                "Стоматолог",
-                "Терапевт",
-                "Хирург",
-                "Невролог",
-                "Педиатр",
-                "Офтальмолог",
-                "Дерматолог"
-            });
-            comboBoxSpecialization.DropDownStyle = ComboBoxStyle.DropDownList;
+            base.OnShown(e);
+            ShowDoctorsRequested?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>
-        /// Обновление таблицы врачей актуальными данными из бизнес-логики
+        /// Р—Р°РїРѕР»РЅСЏРµС‚ РІС‹РїР°РґР°СЋС‰РёР№ СЃРїРёСЃРѕРє СЃРїРµС†РёР°Р»РёР·Р°С†РёР№ Р·РЅР°С‡РµРЅРёСЏРјРё РѕС‚ Presenter'Р°.
         /// </summary>
-        private void RefreshDataGridView()
+        public void SetSpecializations(IReadOnlyList<string> specializations)
+        {
+            comboBoxSpecialization.Items.Clear();
+            comboBoxSpecialization.Items.AddRange(
+                specializations.Cast<object>().ToArray());
+        }
+
+        /// <summary>
+        /// РћС‚РѕР±СЂР°Р¶Р°РµС‚ СЃРїРёСЃРѕРє РІСЂР°С‡РµР№ РІ С‚Р°Р±Р»РёС†Рµ.
+        /// </summary>
+        public void ShowDoctors(IReadOnlyList<DoctorDto> doctors)
         {
             dataGridViewDoctors.Rows.Clear();
-            var doctors = _logic.GetDoctors();
 
-            foreach (var doctor in doctors)
+            foreach (DoctorDto doctor in doctors)
             {
                 dataGridViewDoctors.Rows.Add(
                     doctor.Id,
@@ -60,249 +72,171 @@ namespace Hospital.WinForms
                     doctor.Specialization,
                     doctor.Experience,
                     doctor.Phone,
-                    doctor.Office
-                );
+                    doctor.Office);
             }
         }
 
         /// <summary>
-        /// Очистка всех полей ввода и сброс режима редактирования
+        /// РџРѕРєР°Р·С‹РІР°РµС‚ РІСЂР°С‡РµР№, СЃРіСЂСѓРїРїРёСЂРѕРІР°РЅРЅС‹С… РїРѕ СЃРїРµС†РёР°Р»РёР·Р°С†РёСЏРј.
         /// </summary>
-        private void ClearInputFields()
+        public void ShowSpecializationGroups(IReadOnlyList<SpecializationGroupDto> groups)
+        {
+            if (groups.Count == 0)
+            {
+                ShowInfo("РЎРїРёСЃРѕРє РІСЂР°С‡РµР№ РїСѓСЃС‚");
+                return;
+            }
+
+            string message = "Р“СЂСѓРїРїРёСЂРѕРІРєР° РІСЂР°С‡РµР№ РїРѕ СЃРїРµС†РёР°Р»РёР·Р°С†РёРё:\n\n";
+            foreach (SpecializationGroupDto group in groups)
+            {
+                message += $"{group.Specialization} ({group.Doctors.Count} РІСЂР°С‡РµР№):\n";
+                foreach (DoctorDto doctor in group.Doctors)
+                {
+                    message += $"  - {doctor.FullName} (СЃС‚Р°Р¶: {doctor.Experience} Р»РµС‚)\n";
+                }
+                message += "\n";
+            }
+
+            MessageBox.Show(message, "Р“СЂСѓРїРїРёСЂРѕРІРєР° РїРѕ СЃРїРµС†РёР°Р»РёР·Р°С†РёРё",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        /// <summary>
+        /// РџРѕРєР°Р·С‹РІР°РµС‚ РІСЂР°С‡РµР№, РЅР°Р№РґРµРЅРЅС‹С… РїРѕ РјРёРЅРёРјР°Р»СЊРЅРѕРјСѓ СЃС‚Р°Р¶Сѓ.
+        /// </summary>
+        public void ShowExperiencedDoctors(int minExperience, IReadOnlyList<DoctorDto> doctors)
+        {
+            if (doctors.Count == 0)
+            {
+                ShowInfo($"Р’СЂР°С‡Рё СЃРѕ СЃС‚Р°Р¶РµРј РѕС‚ {minExperience} Р»РµС‚ РЅРµ РЅР°Р№РґРµРЅС‹");
+                return;
+            }
+
+            string message = $"Р’СЂР°С‡Рё СЃРѕ СЃС‚Р°Р¶РµРј РѕС‚ {minExperience} Р»РµС‚:\n\n";
+            foreach (DoctorDto doctor in doctors)
+            {
+                message += $"{doctor.FullName} - {doctor.Specialization} " +
+                           $"(СЃС‚Р°Р¶: {doctor.Experience} Р»РµС‚, РєР°Р±. {doctor.Office})\n";
+            }
+
+            MessageBox.Show(message, "РћРїС‹С‚РЅС‹Рµ РІСЂР°С‡Рё",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        /// <summary>
+        /// РџРѕРєР°Р·С‹РІР°РµС‚ СЃРѕРѕР±С‰РµРЅРёРµ РѕР± РѕС€РёР±РєРµ.
+        /// </summary>
+        public void ShowError(string message)
+        {
+            MessageBox.Show(this, message, "РћС€РёР±РєР°",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
+        /// <summary>
+        /// РџРѕРєР°Р·С‹РІР°РµС‚ РёРЅС„РѕСЂРјР°С†РёРѕРЅРЅРѕРµ СЃРѕРѕР±С‰РµРЅРёРµ.
+        /// </summary>
+        public void ShowInfo(string message)
+        {
+            MessageBox.Show(this, message, "РРЅС„РѕСЂРјР°С†РёСЏ",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        /// <summary>
+        /// РћС‡РёС‰Р°РµС‚ РїРѕР»СЏ РІРІРѕРґР° Рё СЃР±СЂР°СЃС‹РІР°РµС‚ РІС‹Р±РѕСЂ РІСЂР°С‡Р°.
+        /// </summary>
+        public void ClearDoctorInput()
         {
             textBoxFullName.Clear();
             comboBoxSpecialization.SelectedIndex = -1;
             textBoxExperience.Clear();
             textBoxPhone.Clear();
             textBoxOffice.Clear();
-            _isEditMode = false;
-            _currentDoctor = null;
+            _selectedId = string.Empty;
         }
 
         /// <summary>
-        /// Получение данных врача из полей ввода формы
+        /// РЎРѕР±РёСЂР°РµС‚ РІРІРµРґС‘РЅРЅС‹Рµ РїРѕР»СЊР·РѕРІР°С‚РµР»РµРј Р·РЅР°С‡РµРЅРёСЏ РІ Р°СЂРіСѓРјРµРЅС‚С‹ СЃРѕР±С‹С‚РёСЏ.
         /// </summary>
-        /// <returns>Объект Doctor с данными из формы</returns>
-        private Doctor GetDoctorFromInput()
+        private DoctorInputEventArgs ReadInput(string id)
         {
-            return new Doctor
-            {
-                Id = _currentDoctor?.Id ?? 0,
-                FullName = textBoxFullName.Text.Trim(),
-                Specialization = comboBoxSpecialization.SelectedItem?.ToString() ?? "",
-                Experience = int.TryParse(textBoxExperience.Text, out int exp) ? exp : 0,
-                Phone = textBoxPhone.Text.Trim(),
-                Office = int.TryParse(textBoxOffice.Text, out int office) ? office : 0
-            };
-        }
-
-        /// <summary>
-        /// Проверка корректности введённых данных в поля формы
-        /// </summary>
-        /// <returns>
-        /// true, если все поля заполнены корректно
-        /// false, если есть ошибки валидации
-        /// </returns>
-        private bool ValidateInput()
-        {
-            if (string.IsNullOrWhiteSpace(textBoxFullName.Text))
-            {
-                MessageBox.Show("Введите ФИО врача", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                textBoxFullName.Focus();
-                return false;
-            }
-
-            if (comboBoxSpecialization.SelectedItem == null)
-            {
-                MessageBox.Show("Выберите специализацию", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                comboBoxSpecialization.Focus();
-                return false;
-            }
-
-            if (string.IsNullOrWhiteSpace(textBoxExperience.Text) || !int.TryParse(textBoxExperience.Text, out int exp) || exp < 0)
-            {
-                MessageBox.Show("Введите корректный стаж (число лет)", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                textBoxExperience.Focus();
-                return false;
-            }
-
-            if (string.IsNullOrWhiteSpace(textBoxPhone.Text))
-            {
-                MessageBox.Show("Введите телефон", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                textBoxPhone.Focus();
-                return false;
-            }
-
-            if (string.IsNullOrWhiteSpace(textBoxOffice.Text) || !int.TryParse(textBoxOffice.Text, out int office) || office <= 0)
-            {
-                MessageBox.Show("Введите корректный номер кабинета", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                textBoxOffice.Focus();
-                return false;
-            }
-
-            return true;
+            return new DoctorInputEventArgs(
+                id,
+                textBoxFullName.Text,
+                comboBoxSpecialization.SelectedItem?.ToString(),
+                textBoxExperience.Text,
+                textBoxPhone.Text,
+                textBoxOffice.Text);
         }
 
         private void btnAdd_Click(object sender, EventArgs e)
         {
-            if (!ValidateInput())
-                return;
-
-            _logic.CreateDoctor(
-                textBoxFullName.Text.Trim(),
-                comboBoxSpecialization.SelectedItem?.ToString() ?? "",
-                int.Parse(textBoxExperience.Text),
-                textBoxPhone.Text.Trim(),
-                int.Parse(textBoxOffice.Text));
-            RefreshDataGridView();
-            ClearInputFields();
-            MessageBox.Show("Врач успешно добавлен", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            AddDoctorRequested?.Invoke(this, ReadInput(string.Empty));
         }
-
 
         private void btnUpdate_Click(object sender, EventArgs e)
         {
-            if (!_isEditMode || _currentDoctor == null)
-            {
-                MessageBox.Show("Выберите врача для изменения", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            if (!ValidateInput())
-                return;
-
-            var updatedDoctor = GetDoctorFromInput();
-            updatedDoctor.Id = _currentDoctor.Id;
-
-            if (_logic.UpdateDoctor(updatedDoctor))
-            {
-                RefreshDataGridView();
-                ClearInputFields();
-                MessageBox.Show("Данные врача успешно обновлены", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            else
-            {
-                MessageBox.Show("Ошибка при обновлении данных", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            UpdateDoctorRequested?.Invoke(this, ReadInput(_selectedId));
         }
 
         private void btnDelete_Click(object sender, EventArgs e)
         {
-            if (_currentDoctor == null)
+            // РџРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ вЂ” СЌС‚Рѕ СЌР»РµРјРµРЅС‚ РІР·Р°РёРјРѕРґРµР№СЃС‚РІРёСЏ СЃ РїРѕР»СЊР·РѕРІР°С‚РµР»РµРј,
+            // РїРѕСЌС‚РѕРјСѓ РѕСЃС‚Р°С‘С‚СЃСЏ РІРѕ View. РџСЂРѕРІРµСЂРєСѓ ID РІС‹РїРѕР»РЅСЏРµС‚ Presenter.
+            if (_selectedId.Length > 0)
             {
-                MessageBox.Show("Выберите врача для удаления", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                var result = MessageBox.Show(
+                    $"Р’С‹ СѓРІРµСЂРµРЅС‹, С‡С‚Рѕ С…РѕС‚РёС‚Рµ СѓРґР°Р»РёС‚СЊ РІСЂР°С‡Р° {textBoxFullName.Text}?",
+                    "РџРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (result != DialogResult.Yes)
+                    return;
             }
 
-            var result = MessageBox.Show($"Вы уверены, что хотите удалить врача {_currentDoctor.FullName}?",
-                "Подтверждение", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-
-            if (result == DialogResult.Yes)
-            {
-                if (_logic.DeleteDoctor(_currentDoctor.Id))
-                {
-                    RefreshDataGridView();
-                    ClearInputFields();
-                    MessageBox.Show("Врач успешно удален", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-                else
-                {
-                    MessageBox.Show("Ошибка при удалении врача", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-            }
+            DeleteDoctorRequested?.Invoke(this, new DoctorIdEventArgs(_selectedId));
         }
-
 
         private void btnToggleTable_Click(object sender, EventArgs e)
         {
             if (dataGridViewDoctors.Visible)
             {
                 dataGridViewDoctors.Visible = false;
-                btnToggleTable.Text = "Показать таблицу";
+                btnToggleTable.Text = "РџРѕРєР°Р·Р°С‚СЊ С‚Р°Р±Р»РёС†Сѓ";
             }
             else
             {
                 dataGridViewDoctors.Visible = true;
-                btnToggleTable.Text = "Скрыть таблицу";
+                btnToggleTable.Text = "РЎРєСЂС‹С‚СЊ С‚Р°Р±Р»РёС†Сѓ";
             }
         }
-
 
         private void dataGridViewDoctors_CellClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0)
                 return;
 
-            var row = dataGridViewDoctors.Rows[e.RowIndex];
+            DataGridViewRow row = dataGridViewDoctors.Rows[e.RowIndex];
 
-            _currentDoctor = new Doctor
-            {
-                Id = Convert.ToInt32(row.Cells["ColumnID"].Value),
-                FullName = row.Cells["ColumnFullName"].Value.ToString(),
-                Specialization = row.Cells["ColumnSpecialization"].Value.ToString(),
-                Experience = Convert.ToInt32(row.Cells["ColumnExperience"].Value),
-                Phone = row.Cells["ColumnPhone"].Value.ToString(),
-                Office = Convert.ToInt32(row.Cells["ColumnOffice"].Value)
-            };
-
-            textBoxFullName.Text = _currentDoctor.FullName;
-            comboBoxSpecialization.SelectedItem = _currentDoctor.Specialization;
-            textBoxExperience.Text = _currentDoctor.Experience.ToString();
-            textBoxPhone.Text = _currentDoctor.Phone;
-            textBoxOffice.Text = _currentDoctor.Office.ToString();
-
-            _isEditMode = true;
+            _selectedId = row.Cells["ColumnID"].Value?.ToString() ?? string.Empty;
+            textBoxFullName.Text = row.Cells["ColumnFullName"].Value?.ToString() ?? string.Empty;
+            comboBoxSpecialization.SelectedItem = row.Cells["ColumnSpecialization"].Value?.ToString();
+            textBoxExperience.Text = row.Cells["ColumnExperience"].Value?.ToString() ?? string.Empty;
+            textBoxPhone.Text = row.Cells["ColumnPhone"].Value?.ToString() ?? string.Empty;
+            textBoxOffice.Text = row.Cells["ColumnOffice"].Value?.ToString() ?? string.Empty;
         }
-
 
         private void btnGroupBySpecialization_Click(object sender, EventArgs e)
         {
-            var groupedDoctors = _logic.GroupDoctorsBySpecialization();
-
-            if (groupedDoctors.Count == 0)
-            {
-                MessageBox.Show("Список врачей пуст", "Информация", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            string message = "Группировка врачей по специализации:\n\n";
-            foreach (var group in groupedDoctors)
-            {
-                message += $"{group.Key} ({group.Value.Count} врачей):\n";
-                foreach (var doctor in group.Value)
-                {
-                    message += $"  - {doctor.FullName} (стаж: {doctor.Experience} лет)\n";
-                }
-                message += "\n";
-            }
-
-            MessageBox.Show(message, "Группировка по специализации", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            GroupBySpecializationRequested?.Invoke(this, EventArgs.Empty);
         }
-
 
         private void btnFindExperienced_Click(object sender, EventArgs e)
         {
-            if (!int.TryParse(textBoxMinExperience.Text, out int minExp) || minExp < 0)
-            {
-                MessageBox.Show("Введите корректный минимальный стаж", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            var experiencedDoctors = _logic.GetDoctorsWithExperience(minExp);
-
-            if (experiencedDoctors.Count == 0)
-            {
-                MessageBox.Show($"Врачи со стажем от {minExp} лет не найдены", "Информация", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            string message = $"Врачи со стажем от {minExp} лет:\n\n";
-            foreach (var doctor in experiencedDoctors)
-            {
-                message += $"{doctor.FullName} - {doctor.Specialization} (стаж: {doctor.Experience} лет, каб. {doctor.Office})\n";
-            }
-
-            MessageBox.Show(message, "Опытные врачи", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            FindByExperienceRequested?.Invoke(
+                this,
+                new MinExperienceEventArgs(textBoxMinExperience.Text));
         }
     }
 }
