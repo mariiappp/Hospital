@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Hospital.DataAccessLayer\Hospital.DataAccessLayer.csproj" />
     <ProjectReference Include="..\Hospital.Model\Hospital.Model.csproj" />
+	  <ProjectReference Include="..\Hospital.Shared\Hospital.Shared.csproj" />
   </ItemGroup>
 
 </Project>

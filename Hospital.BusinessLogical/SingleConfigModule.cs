@@ -7,9 +7,7 @@ namespace Hospital.BusinessLogical
 {
     /// <summary>
     /// Модуль конфигурации IoC-контейнера Ninject.
-    /// Сопоставляет абстракции с конкретными реализациями:
-    /// <see cref="IRepository{T}"/> -> <see cref="EntityRepository{T}"/>,
-    /// <see cref="IModel"/> -> <see cref="Logic"/>.
+    /// Сопоставляет абстракции с конкретными реализациями
     /// </summary>
     public class SimpleConfigModule : NinjectModule
     {
@@ -25,8 +23,6 @@ namespace Hospital.BusinessLogical
             Bind<BusinessFunctions>()
                 .ToSelf();
 
-            // Singleton: Presenter подписывается на DataChanged
-            // именно того экземпляра Logic, который изменяет данные.
             Bind<IModel>()
                 .To<Logic>()
                 .InSingletonScope();

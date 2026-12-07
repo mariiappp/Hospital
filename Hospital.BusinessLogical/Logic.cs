@@ -1,43 +1,28 @@
 ﻿using Hospital.DataAccessLayer;
 using Hospital.Model;
+using Hospital.Shared;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Hospital.BusinessLogical
 {
     /// <summary>
-    /// Единая точка входа в бизнес-логику приложения.
-    /// Реализует <see cref="IModel"/>: работу с данными выполняет через
-    /// <see cref="IRepository{T}"/>, дополнительные бизнес-функции делегирует
-    /// в <see cref="BusinessFunctions"/>. После каждого успешного изменения
-    /// данных сообщает об этом через событие <see cref="DataChanged"/>.
+    /// Единая точка входа в бизнес-логику (фасад).
     /// </summary>
     public class Logic : IModel
     {
         private readonly IRepository<Doctor> repository;
 
-        /// <summary>
-        /// Возникает после успешного изменения данных врачей.
-        /// </summary>
-        public event EventHandler? DataChanged;
+        /// <summary>Возникает после успешного изменения данных врачей.</summary>
+        public event EventHandler<DoctorsChangedEventArgs>? DataChanged;
 
-        /// <summary>
-        /// Предоставляет доступ к дополнительным бизнес-функциям
-        /// для работы с врачами.
-        /// </summary>
+        /// <summary>Дополнительные бизнес-функции для работы с врачами.</summary>
         public BusinessFunctions BusinessFunctions { get; }
 
         /// <summary>
-        /// Инициализирует новый экземпляр класса Logic.
-        /// Зависимости внедряются IoC-контейнером Ninject
-        /// (раньше BusinessFunctions создавался через new).
+        /// Создаёт объект бизнес-логики. Зависимости внедряет Ninject.
         /// </summary>
-        /// <param name="repository">
-        /// Репозиторий для выполнения операций с данными врачей.
-        /// </param>
-        /// <param name="businessFunctions">
-        /// Класс дополнительных бизнес-функций.
-        /// </param>
         public Logic(
             IRepository<Doctor> repository,
             BusinessFunctions businessFunctions)
@@ -46,27 +31,7 @@ namespace Hospital.BusinessLogical
             BusinessFunctions = businessFunctions;
         }
 
-        /// <summary>
-        /// Добавляет нового врача в систему.
-        /// </summary>
-        /// <param name="doctor">
-        /// Объект врача, которого необходимо добавить.
-        /// </param>
-        public void CreateDoctor(Doctor doctor)
-        {
-            repository.Add(doctor);
-            RaiseDataChanged();
-        }
-
-        /// <summary>
-        /// Создаёт нового врача и добавляет его в систему
-        /// на основе переданных данных.
-        /// </summary>
-        /// <param name="fullName">ФИО врача.</param>
-        /// <param name="specialization">Специализация врача.</param>
-        /// <param name="experience">Стаж работы в годах.</param>
-        /// <param name="phone">Номер телефона врача.</param>
-        /// <param name="office">Номер кабинета врача.</param>
+        /// <summary>Добавляет нового врача.</summary>
         public void CreateDoctor(
             string fullName,
             string specialization,
@@ -87,33 +52,20 @@ namespace Hospital.BusinessLogical
             RaiseDataChanged();
         }
 
-        /// <summary>
-        /// Возвращает список всех врачей, зарегистрированных в системе.
-        /// </summary>
-        /// <returns>Список объектов Doctor.</returns>
-        public List<Doctor> GetDoctors()
+        /// <summary>Возвращает всех врачей в виде DTO.</summary>
+        public IReadOnlyList<DoctorDto> GetDoctors()
         {
-            return repository.ReadAll();
+            return ToDtoList(repository.ReadAll());
         }
 
-        /// <summary>
-        /// Возвращает врача по идентификатору.
-        /// </summary>
-        /// <param name="id">Идентификатор врача.</param>
-        /// <returns>Врач или null, если врач не найден.</returns>
-        public Doctor? GetDoctorById(int id)
+        /// <summary>Возвращает врача по идентификатору или null.</summary>
+        public DoctorDto? GetDoctorById(int id)
         {
-            return repository.ReadById(id);
+            Doctor? doctor = repository.ReadById(id);
+            return doctor == null ? null : ToDto(doctor);
         }
 
-        /// <summary>
-        /// Удаляет врача из системы по его идентификатору.
-        /// </summary>
-        /// <param name="id">Идентификатор врача, которого нужно удалить.</param>
-        /// <returns>
-        /// true, если врач найден и удалён;
-        /// false, если врач не найден.
-        /// </returns>
+        /// <summary>Удаляет врача по идентификатору.</summary>
         public bool DeleteDoctor(int id)
         {
             bool deleted = repository.Delete(id);
@@ -124,19 +76,26 @@ namespace Hospital.BusinessLogical
             return deleted;
         }
 
-        /// <summary>
-        /// Обновляет данные существующего врача.
-        /// </summary>
-        /// <param name="updatedDoctor">
-        /// Объект врача с обновлёнными данными.
-        /// </param>
-        /// <returns>
-        /// true, если данные врача успешно обновлены;
-        /// false, если врач не найден.
-        /// </returns>
-        public bool UpdateDoctor(Doctor updatedDoctor)
+        /// <summary>Обновляет данные существующего врача.</summary>
+        public bool UpdateDoctor(
+            int id,
+            string fullName,
+            string specialization,
+            int experience,
+            string phone,
+            int office)
         {
-            bool updated = repository.Update(updatedDoctor);
+            var doctor = new Doctor
+            {
+                Id = id,
+                FullName = fullName,
+                Specialization = specialization,
+                Experience = experience,
+                Phone = phone,
+                Office = office
+            };
+
+            bool updated = repository.Update(doctor);
 
             if (updated)
                 RaiseDataChanged();
@@ -144,42 +103,55 @@ namespace Hospital.BusinessLogical
             return updated;
         }
 
-        /// <summary>
-        /// Группирует врачей по их специализации.
-        /// </summary>
-        /// <returns>
-        /// Словарь, где ключ — название специализации,
-        /// а значение — список врачей с этой специализацией.
-        /// </returns>
-        public Dictionary<string, List<Doctor>>
-            GroupDoctorsBySpecialization()
+        /// <summary>Группирует врачей по специализации.</summary>
+        public IReadOnlyList<SpecializationGroupDto> GroupDoctorsBySpecialization()
         {
-            return BusinessFunctions.GroupDoctorsBySpecialization();
+            return BusinessFunctions
+                .GroupDoctorsBySpecialization()
+                .OrderBy(pair => pair.Key)
+                .Select(pair => new SpecializationGroupDto(
+                    pair.Key,
+                    ToDtoList(pair.Value)))
+                .ToList();
+        }
+
+        /// <summary>Возвращает врачей со стажем не меньше указанного.</summary>
+        public IReadOnlyList<DoctorDto> GetDoctorsWithExperience(int minExperience)
+        {
+            return ToDtoList(
+                BusinessFunctions.GetDoctorsWithExperience(minExperience));
         }
 
         /// <summary>
-        /// Возвращает список врачей, стаж которых не меньше
-        /// указанного количества лет.
-        /// </summary>
-        /// <param name="minExperience">
-        /// Минимальный стаж работы в годах.
-        /// </param>
-        /// <returns>
-        /// Список врачей, соответствующих заданному стажу.
-        /// </returns>
-        public List<Doctor> GetDoctorsWithExperience(
-            int minExperience)
-        {
-            return BusinessFunctions.GetDoctorsWithExperience(
-                minExperience);
-        }
-
-        /// <summary>
-        /// Сообщает подписчикам (Presenter'у) об изменении данных.
+        /// Сообщает подписчикам об изменении данных и передаёт
+        /// актуальный список врачей.
         /// </summary>
         private void RaiseDataChanged()
         {
-            DataChanged?.Invoke(this, EventArgs.Empty);
+            DataChanged?.Invoke(this, new DoctorsChangedEventArgs(GetDoctors()));
+        }
+
+        /// <summary>Преобразует врачей в DTO, отсортированные по ID.</summary>
+        private static List<DoctorDto> ToDtoList(IEnumerable<Doctor> doctors)
+        {
+            return doctors
+                .OrderBy(d => d.Id)
+                .Select(ToDto)
+                .ToList();
+        }
+
+        /// <summary>Преобразует доменный объект врача в DTO.</summary>
+        private static DoctorDto ToDto(Doctor doctor)
+        {
+            return new DoctorDto
+            {
+                Id = doctor.Id,
+                FullName = doctor.FullName,
+                Specialization = doctor.Specialization,
+                Experience = doctor.Experience,
+                Phone = doctor.Phone,
+                Office = doctor.Office
+            };
         }
     }
 }

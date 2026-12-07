@@ -19,8 +19,8 @@ namespace Hospital.BusinessLogical
         /// Группировка врачей по их специализации
         /// </summary>
         /// <returns>
-        /// Словарь, где ключ — специализация,
-        /// а значение — список врачей с этой специализацией
+        /// Словарь, где ключ специализация,
+        /// а значение список врачей с этой специализацией
         /// </returns>
         public Dictionary<string, List<Doctor>>
             GroupDoctorsBySpecialization()

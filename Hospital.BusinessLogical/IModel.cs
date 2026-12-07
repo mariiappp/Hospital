@@ -1,4 +1,4 @@
-﻿using Hospital.Model;
+﻿using Hospital.Shared;
 using System;
 using System.Collections.Generic;
 
@@ -6,33 +6,18 @@ namespace Hospital.BusinessLogical
 {
     /// <summary>
     /// Контракт модели (Model + Business Logic) для Presenter'а.
-    /// Заменяет прежний интерфейс ILogic.
-    /// Presenter работает только с этой абстракцией и не знает
-    /// о конкретной реализации <see cref="Logic"/> и источнике данных (принцип DIP).
+    /// Presenter работает только с этой абстракцией (принцип DIP).
+    /// Данные наружу отдаются в виде DTO.
     /// </summary>
     public interface IModel
     {
         /// <summary>
-        /// Возникает после успешного изменения данных врачей
-        /// (добавления, удаления или обновления).
-        /// Presenter подписывается на событие и перерисовывает View.
+        /// Возникает после успешного изменения данных врачей.
+        /// В аргументах передаётся актуальный список врачей.
         /// </summary>
-        event EventHandler? DataChanged;
+        event EventHandler<DoctorsChangedEventArgs>? DataChanged;
 
-        /// <summary>
-        /// Добавить нового врача в систему.
-        /// </summary>
-        /// <param name="doctor">Объект врача, которого нужно добавить.</param>
-        void CreateDoctor(Doctor doctor);
-
-        /// <summary>
-        /// Добавить нового врача в систему.
-        /// </summary>
-        /// <param name="fullName">ФИО врача.</param>
-        /// <param name="specialization">Специализация врача.</param>
-        /// <param name="experience">Стаж работы в годах.</param>
-        /// <param name="phone">Номер телефона врача.</param>
-        /// <param name="office">Номер кабинета врача.</param>
+        /// <summary>Добавить нового врача.</summary>
         void CreateDoctor(
             string fullName,
             string specialization,
@@ -40,47 +25,28 @@ namespace Hospital.BusinessLogical
             string phone,
             int office);
 
-        /// <summary>
-        /// Получить список всех врачей.
-        /// </summary>
-        /// <returns>Список объектов Doctor.</returns>
-        List<Doctor> GetDoctors();
+        /// <summary>Получить список всех врачей.</summary>
+        IReadOnlyList<DoctorDto> GetDoctors();
 
-        /// <summary>
-        /// Получить врача по идентификатору.
-        /// </summary>
-        /// <param name="id">Идентификатор врача.</param>
-        /// <returns>Врач или null, если врач не найден.</returns>
-        Doctor? GetDoctorById(int id);
+        /// <summary>Получить врача по идентификатору или null, если не найден.</summary>
+        DoctorDto? GetDoctorById(int id);
 
-        /// <summary>
-        /// Удалить врача из системы по его идентификатору.
-        /// </summary>
-        /// <param name="id">Идентификатор врача.</param>
-        /// <returns>True, если врач удалён, иначе false.</returns>
+        /// <summary>Удалить врача. True, если врач найден и удалён.</summary>
         bool DeleteDoctor(int id);
 
-        /// <summary>
-        /// Обновить данные существующего врача.
-        /// </summary>
-        /// <param name="updatedDoctor">Объект Doctor с обновлёнными данными.</param>
-        /// <returns>True, если данные обновлены, иначе false.</returns>
-        bool UpdateDoctor(Doctor updatedDoctor);
+        /// <summary>Обновить данные врача. True, если врач найден и обновлён.</summary>
+        bool UpdateDoctor(
+            int id,
+            string fullName,
+            string specialization,
+            int experience,
+            string phone,
+            int office);
 
-        /// <summary>
-        /// Сгруппировать всех врачей по специализации.
-        /// </summary>
-        /// <returns>
-        /// Словарь, где ключ — название специализации,
-        /// а значение — список врачей этой специализации.
-        /// </returns>
-        Dictionary<string, List<Doctor>> GroupDoctorsBySpecialization();
+        /// <summary>Сгруппировать врачей по специализации.</summary>
+        IReadOnlyList<SpecializationGroupDto> GroupDoctorsBySpecialization();
 
-        /// <summary>
-        /// Получить врачей, стаж которых не меньше указанного значения.
-        /// </summary>
-        /// <param name="minExperience">Минимальный стаж работы в годах.</param>
-        /// <returns>Список врачей, соответствующих заданному стажу.</returns>
-        List<Doctor> GetDoctorsWithExperience(int minExperience);
+        /// <summary>Получить врачей со стажем не меньше указанного.</summary>
+        IReadOnlyList<DoctorDto> GetDoctorsWithExperience(int minExperience);
     }
 }

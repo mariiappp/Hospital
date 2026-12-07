@@ -6,21 +6,16 @@ namespace Hospital.Presenter
 {
     /// <summary>
     /// Presenter главного представления.
-    /// Подписан на события View, проверяет введённые данные,
-    /// вызывает бизнес-логику через абстракцию <see cref="IModel"/>
-    /// и перерисовывает View через методы <see cref="IView"/>.
-    /// Слушает событие модели <see cref="IModel.DataChanged"/>.
     /// </summary>
     public class DoctorPresenter
     {
         private readonly IView view;
         private readonly IModel model;
 
-        /// <summary>
-        /// Создаёт Presenter и связывает события View и Model.
-        /// </summary>
-        /// <param name="view">Представление, которым управляет Presenter.</param>
-        /// <param name="model">Бизнес-логика приложения.</param>
+        private const string IncorrectIdMessage =
+            "Врач не выбран или ID указан неверно (ID — положительное целое число).";
+
+        /// <summary>Создаёт Presenter и связывает события View и Model.</summary>
         public DoctorPresenter(IView view, IModel model)
         {
             this.view = view ?? throw new ArgumentNullException(nameof(view));
@@ -38,231 +33,198 @@ namespace Hospital.Presenter
             view.SetSpecializations(DoctorSpecializations.All);
         }
 
-        /// <summary>
-        /// Обработка запроса на добавление врача: проверка данных
-        /// и вызов бизнес-логики.
-        /// </summary>
         private void OnAddDoctorRequested(object? sender, DoctorInputEventArgs e)
         {
-            string fullName = e.FullName.Trim();
-            if (fullName.Length == 0)
+            try
             {
-                view.ShowError("Введите ФИО врача.");
-                return;
-            }
+                string fullName = e.FullName.Trim();
+                if (fullName.Length == 0)
+                {
+                    view.ShowError("Введите ФИО врача.");
+                    return;
+                }
 
-            string specialization = e.Specialization.Trim();
-            if (!DoctorSpecializations.IsValid(specialization))
+                string specialization = e.Specialization.Trim();
+                if (!DoctorSpecializations.IsValid(specialization))
+                {
+                    view.ShowError("Выберите специализацию из списка.");
+                    return;
+                }
+
+                if (!TryParseExperience(e.Experience, out int experience))
+                {
+                    view.ShowError("Стаж должен быть целым неотрицательным числом.");
+                    return;
+                }
+
+                string phone = e.Phone.Trim();
+                if (phone.Length == 0)
+                {
+                    view.ShowError("Введите телефон.");
+                    return;
+                }
+
+                if (!TryParseOffice(e.Office, out int office))
+                {
+                    view.ShowError("Номер кабинета должен быть положительным числом.");
+                    return;
+                }
+
+                model.CreateDoctor(fullName, specialization, experience, phone, office);
+
+                view.ShowInfo("Врач успешно добавлен.");
+                view.ClearDoctorInput();
+            }
+            catch (Exception ex)
             {
-                view.ShowError("Выберите специализацию из списка.");
-                return;
+                view.ShowError(ex.Message);
             }
-
-            if (!TryParseExperience(e.Experience, out int experience))
-            {
-                view.ShowError("Стаж должен быть целым неотрицательным числом.");
-                return;
-            }
-
-            string phone = e.Phone.Trim();
-            if (phone.Length == 0)
-            {
-                view.ShowError("Введите телефон.");
-                return;
-            }
-
-            if (!TryParseOffice(e.Office, out int office))
-            {
-                view.ShowError("Номер кабинета должен быть положительным числом.");
-                return;
-            }
-
-            model.CreateDoctor(fullName, specialization, experience, phone, office);
-
-            view.ShowInfo("Врач успешно добавлен.");
-            view.ClearDoctorInput();
         }
 
-        /// <summary>
-        /// Обработка запроса на изменение врача.
-        /// Пустые поля означают «оставить прежнее значение».
-        /// </summary>
+        /// <summary>Пустые поля означают «оставить прежнее значение».</summary>
         private void OnUpdateDoctorRequested(object? sender, DoctorInputEventArgs e)
         {
-            if (!TryParseId(e.Id, out int id))
+            try
             {
-                view.ShowError(IncorrectIdMessage);
-                return;
+                if (!TryParseId(e.Id, out int id))
+                {
+                    view.ShowError(IncorrectIdMessage);
+                    return;
+                }
+
+                DoctorDto? existing = model.GetDoctorById(id);
+                if (existing == null)
+                {
+                    view.ShowError("Врач с таким ID не найден.");
+                    return;
+                }
+
+                string fullName = string.IsNullOrWhiteSpace(e.FullName)
+                    ? existing.FullName
+                    : e.FullName.Trim();
+
+                string specialization = string.IsNullOrWhiteSpace(e.Specialization)
+                    ? existing.Specialization
+                    : e.Specialization.Trim();
+                if (!DoctorSpecializations.IsValid(specialization))
+                {
+                    view.ShowError("Выберите специализацию из списка.");
+                    return;
+                }
+
+                int experience = existing.Experience;
+                if (!string.IsNullOrWhiteSpace(e.Experience)
+                    && !TryParseExperience(e.Experience, out experience))
+                {
+                    view.ShowError("Стаж должен быть целым неотрицательным числом.");
+                    return;
+                }
+
+                string phone = string.IsNullOrWhiteSpace(e.Phone)
+                    ? existing.Phone
+                    : e.Phone.Trim();
+
+                int office = existing.Office;
+                if (!string.IsNullOrWhiteSpace(e.Office)
+                    && !TryParseOffice(e.Office, out office))
+                {
+                    view.ShowError("Номер кабинета должен быть положительным числом.");
+                    return;
+                }
+
+                if (!model.UpdateDoctor(id, fullName, specialization, experience, phone, office))
+                {
+                    view.ShowError("Ошибка при обновлении данных.");
+                    return;
+                }
+
+                view.ShowInfo("Данные врача успешно обновлены.");
+                view.ClearDoctorInput();
             }
-
-            Doctor? existing = model.GetDoctorById(id);
-            if (existing == null)
+            catch (Exception ex)
             {
-                view.ShowError("Врач с таким ID не найден.");
-                return;
+                view.ShowError(ex.Message);
             }
-
-            string fullName = string.IsNullOrWhiteSpace(e.FullName)
-                ? existing.FullName
-                : e.FullName.Trim();
-
-            string specialization = string.IsNullOrWhiteSpace(e.Specialization)
-                ? existing.Specialization
-                : e.Specialization.Trim();
-            if (!DoctorSpecializations.IsValid(specialization))
-            {
-                view.ShowError("Выберите специализацию из списка.");
-                return;
-            }
-
-            int experience = existing.Experience;
-            if (!string.IsNullOrWhiteSpace(e.Experience)
-                && !TryParseExperience(e.Experience, out experience))
-            {
-                view.ShowError("Стаж должен быть целым неотрицательным числом.");
-                return;
-            }
-
-            string phone = string.IsNullOrWhiteSpace(e.Phone)
-                ? existing.Phone
-                : e.Phone.Trim();
-
-            int office = existing.Office;
-            if (!string.IsNullOrWhiteSpace(e.Office)
-                && !TryParseOffice(e.Office, out office))
-            {
-                view.ShowError("Номер кабинета должен быть положительным числом.");
-                return;
-            }
-
-            var updated = new Doctor
-            {
-                Id = id,
-                FullName = fullName,
-                Specialization = specialization,
-                Experience = experience,
-                Phone = phone,
-                Office = office
-            };
-
-            if (!model.UpdateDoctor(updated))
-            {
-                view.ShowError("Ошибка при обновлении данных.");
-                return;
-            }
-
-            view.ShowInfo("Данные врача успешно обновлены.");
-            view.ClearDoctorInput();
         }
 
-        /// <summary>
-        /// Обработка запроса на удаление врача.
-        /// </summary>
         private void OnDeleteDoctorRequested(object? sender, DoctorIdEventArgs e)
         {
-            if (!TryParseId(e.Id, out int id))
+            try
             {
-                view.ShowError(IncorrectIdMessage);
-                return;
-            }
+                if (!TryParseId(e.Id, out int id))
+                {
+                    view.ShowError(IncorrectIdMessage);
+                    return;
+                }
 
-            if (!model.DeleteDoctor(id))
+                if (!model.DeleteDoctor(id))
+                {
+                    view.ShowError("Врач с таким ID не найден.");
+                    return;
+                }
+
+                view.ShowInfo("Врач успешно удалён.");
+                view.ClearDoctorInput();
+            }
+            catch (Exception ex)
             {
-                view.ShowError("Врач с таким ID не найден.");
-                return;
+                view.ShowError(ex.Message);
             }
-
-            view.ShowInfo("Врач успешно удалён.");
-            view.ClearDoctorInput();
         }
 
-        /// <summary>
-        /// Обработка запроса на вывод списка врачей.
-        /// </summary>
+        /// <summary>Пользователь запросил список: берём его у модели.</summary>
         private void OnShowDoctorsRequested(object? sender, EventArgs e)
         {
-            RefreshDoctors();
+            try
+            {
+                view.ShowDoctors(model.GetDoctors());
+            }
+            catch (Exception ex)
+            {
+                view.ShowError(ex.Message);
+            }
         }
 
-        /// <summary>
-        /// Обработка запроса на группировку врачей по специализации.
-        /// Domain-объекты преобразуются в DTO.
-        /// </summary>
         private void OnGroupBySpecializationRequested(object? sender, EventArgs e)
         {
-            List<SpecializationGroupDto> groups = model
-                .GroupDoctorsBySpecialization()
-                .OrderBy(pair => pair.Key)
-                .Select(pair => new SpecializationGroupDto(
-                    pair.Key,
-                    pair.Value.Select(ToDto).OrderBy(d => d.Id).ToList()))
-                .ToList();
-
-            view.ShowSpecializationGroups(groups);
+            try
+            {
+                view.ShowSpecializationGroups(model.GroupDoctorsBySpecialization());
+            }
+            catch (Exception ex)
+            {
+                view.ShowError(ex.Message);
+            }
         }
 
-        /// <summary>
-        /// Обработка запроса на поиск врачей по минимальному стажу.
-        /// </summary>
         private void OnFindByExperienceRequested(object? sender, MinExperienceEventArgs e)
         {
-            if (!TryParseExperience(e.MinExperience, out int minExperience))
+            try
             {
-                view.ShowError("Минимальный стаж должен быть целым неотрицательным числом.");
-                return;
+                if (!TryParseExperience(e.MinExperience, out int minExperience))
+                {
+                    view.ShowError("Минимальный стаж должен быть целым неотрицательным числом.");
+                    return;
+                }
+
+                view.ShowExperiencedDoctors(
+                    minExperience,
+                    model.GetDoctorsWithExperience(minExperience));
             }
-
-            List<DoctorDto> doctors = model
-                .GetDoctorsWithExperience(minExperience)
-                .Select(ToDto)
-                .OrderBy(d => d.Id)
-                .ToList();
-
-            view.ShowExperiencedDoctors(minExperience, doctors);
-        }
-
-        /// <summary>
-        /// Реакция на событие модели: данные изменились,
-        /// нужно перерисовать View.
-        /// </summary>
-        private void OnDataChanged(object? sender, EventArgs e)
-        {
-            RefreshDoctors();
-        }
-
-        /// <summary>
-        /// Запрашивает данные у модели, преобразует их в DTO
-        /// и передаёт View.
-        /// </summary>
-        private void RefreshDoctors()
-        {
-            List<DoctorDto> doctors = model
-                .GetDoctors()
-                .Select(ToDto)
-                .OrderBy(d => d.Id)
-                .ToList();
-
-            view.ShowDoctors(doctors);
-        }
-
-        /// <summary>
-        /// Преобразует доменный объект врача в DTO для View.
-        /// </summary>
-        private static DoctorDto ToDto(Doctor doctor)
-        {
-            return new DoctorDto
+            catch (Exception ex)
             {
-                Id = doctor.Id,
-                FullName = doctor.FullName,
-                Specialization = doctor.Specialization,
-                Experience = doctor.Experience,
-                Phone = doctor.Phone,
-                Office = doctor.Office
-            };
+                view.ShowError(ex.Message);
+            }
         }
 
-        private const string IncorrectIdMessage =
-            "Врач не выбран или ID указан неверно (ID — положительное целое число).";
+        /// <summary>
+        /// Данные изменились: модель сама прислала актуальный список
+        /// в аргументах события, повторно к модели не обращаемся.
+        /// </summary>
+        private void OnDataChanged(object? sender, DoctorsChangedEventArgs e)
+        {
+            view.ShowDoctors(e.Doctors);
+        }
 
         private static bool TryParseId(string value, out int id)
         {
