@@ -1,0 +1,53 @@
+﻿<views:ViewBase x:Class="Hospital.View.Views.EditDoctorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:Hospital.View.Views"
+        Title="{Binding Title}" Width="400" SizeToContent="Height"
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+    <Grid Margin="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="ФИО:" Margin="0,0,10,8" VerticalAlignment="Center" />
+        <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,0,8"
+                 Text="{Binding FullName, UpdateSourceTrigger=PropertyChanged}" />
+
+        <TextBlock Grid.Row="1" Text="Специализация:" Margin="0,0,10,8" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,0,0,8"
+                  ItemsSource="{Binding Specializations}"
+                  SelectedItem="{Binding SelectedSpecialization}" />
+
+        <TextBlock Grid.Row="2" Text="Стаж:" Margin="0,0,10,8" VerticalAlignment="Center" />
+        <TextBox Grid.Row="2" Grid.Column="1" Margin="0,0,0,8"
+                 Text="{Binding ExperienceText, UpdateSourceTrigger=PropertyChanged}" />
+
+        <TextBlock Grid.Row="3" Text="Телефон:" Margin="0,0,10,8" VerticalAlignment="Center" />
+        <TextBox Grid.Row="3" Grid.Column="1" Margin="0,0,0,8"
+                 Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}" />
+
+        <TextBlock Grid.Row="4" Text="Кабинет:" Margin="0,0,10,8" VerticalAlignment="Center" />
+        <TextBox Grid.Row="4" Grid.Column="1" Margin="0,0,0,8"
+                 Text="{Binding OfficeText, UpdateSourceTrigger=PropertyChanged}" />
+
+        <TextBlock Grid.Row="5" Grid.ColumnSpan="2" Foreground="Red" TextWrapping="Wrap"
+                   Margin="0,0,0,8" Text="{Binding ErrorMessage}" />
+
+        <StackPanel Grid.Row="6" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Сохранить" MinWidth="90" Margin="0,0,8,0" IsDefault="True"
+                    Command="{Binding SaveCommand}" />
+            <Button Content="Отмена" MinWidth="90" IsCancel="True" Command="{Binding CancelCommand}" />
+        </StackPanel>
+    </Grid>
+    </views:ViewBase>
+

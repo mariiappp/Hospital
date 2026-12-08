@@ -1,0 +1,13 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<RootNamespace>Hospital.ViewModel</RootNamespace>
+	</PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Hospital.BusinessLogical\Hospital.BusinessLogical.csproj" />
+		<ProjectReference Include="..\Hospital.Model\Hospital.Model.csproj" />
+		<ProjectReference Include="..\Hospital.Shared\Hospital.Shared.csproj" />
+	</ItemGroup>
+</Project>

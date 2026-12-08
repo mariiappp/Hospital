@@ -9,6 +9,6 @@ namespace Hospital.DataAccessLayer
     public static class DatabaseSettings
     {
         public const string ConnectionString =
-            "Data Source=(LocalDB)\\MSSQLLocalDB;AttachDbFilename=E:\\Hospital\\Hospital.DataAccessLayer\\DatabaseHospital.mdf;Integrated Security=True";
+            "Data Source=(LocalDB)\\MSSQLLocalDB;AttachDbFilename=C:\\Users\\admin\\source\\repos\\Hospital\\Hospital.DataAccessLayer\\DatabaseHospital.mdf;Integrated Security=True";
     }
 }

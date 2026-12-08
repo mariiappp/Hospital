@@ -17,7 +17,6 @@
     <ProjectReference Include="..\Hospital.Model\Hospital.Model.csproj" />
     <ProjectReference Include="..\Hospital.Shared\Hospital.Shared.csproj" />
     <ProjectReference Include="..\Hospital.Console\Hospital.Console.csproj" />
-    <ProjectReference Include="..\Hospital.WinForms\Hospital.WinForms.csproj" />
   </ItemGroup>
 
 </Project>
