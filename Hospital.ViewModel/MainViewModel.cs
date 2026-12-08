@@ -151,20 +151,13 @@ namespace Hospital.ViewModel
 
         private void AddDoctor()
         {
-            OpenEditor(null);
+            viewModelManager.OpenEditDoctor(null, ShowInfo);
         }
 
         private void EditDoctor()
         {
             if (SelectedDoctor != null)
-                OpenEditor(SelectedDoctor);
-        }
-
-        private void OpenEditor(DoctorDto? doctor)
-        {
-            var editor = new EditDoctorViewModel(model, viewModelManager, doctor);
-            editor.Saved += ShowInfo;
-            viewModelManager.Open(editor);
+                viewModelManager.OpenEditDoctor(SelectedDoctor, ShowInfo);
         }
 
         private void DeleteDoctor()
@@ -194,8 +187,7 @@ namespace Hospital.ViewModel
         {
             try
             {
-                viewModelManager.Open(
-                    new SpecializationReportViewModel(model.GroupDoctorsBySpecialization()));
+                viewModelManager.OpenSpecializationReport();
             }
             catch (Exception ex)
             {
@@ -213,9 +205,7 @@ namespace Hospital.ViewModel
 
             try
             {
-                viewModelManager.Open(new ExperiencedDoctorsViewModel(
-                    minExperience,
-                    model.GetDoctorsWithExperience(minExperience)));
+                viewModelManager.OpenExperiencedReport(minExperience);
             }
             catch (Exception ex)
             {

@@ -11,45 +11,53 @@ using Hospital.ViewModel.Managers;
 namespace Hospital.View.Managers
 {
     /// <summary>
-    /// Менеджер видов. Слушает ViewModelManager и по его
-    /// событиям создаёт окно для ViewModel, назначает DataContext и закрывает
-    /// окно вместе с ViewModel.
+    /// Менеджер видов. Сам создаёт менеджер ViewModel,
+    /// знает соответствие «вид ViewModel - окно» и по событию менеджера ViewModel создаёт окно.
     /// </summary>
-    public class ViewManager
+    public sealed class ViewManager
     {
         private readonly IViewModelManager viewModelManager;
         private readonly Dictionary<ViewModelKind, Func<ViewBase>> factories = new();
-
         private readonly Dictionary<ViewModelBase, ViewBase> viewByViewModel = new();
 
-        /// <summary>Создаёт менеджер и подписывается на события менеджера ViewModel.</summary>
-        /// <param name="viewModelManager">Менеджер ViewModel.</param>
-        public ViewManager(IViewModelManager viewModelManager)
+        /// <summary>Создаёт менеджер ViewModel, регистрирует окна и подписывается на его события.</summary>
+        public ViewManager()
         {
-            this.viewModelManager = viewModelManager ?? throw new ArgumentNullException(nameof(viewModelManager));
+            viewModelManager = new ViewModelManager();
+            viewModelManager.ViewModelOpened += ShowView;
+            viewModelManager.ViewModelClosed += CloseView;
 
-            this.viewModelManager.ViewModelOpened += OnViewModelOpened;
-            this.viewModelManager.ViewModelClosed += OnViewModelClosed;
+            RegisterViews();
+        }
+
+        /// <summary>Запускает приложение</summary>
+        public void Start()
+        {
+            viewModelManager.OpenMain();
+        }
+
+        /// <summary>Единое соответствие видов ViewModel классам окон.</summary>
+        private void RegisterViews()
+        {
+            factories[ViewModelKind.Main] = () => new MainWindow();
+            factories[ViewModelKind.EditDoctor] = () => new EditDoctorWindow();
+            factories[ViewModelKind.SpecializationReport] = () => new SpecializationReportWindow();
+            factories[ViewModelKind.ExperiencedReport] = () => new ExperiencedReportWindow();
         }
 
         /// <summary>
-        /// Регистрирует фабрику окна для вида. 
+        /// Единственный метод создания View: создаёт окно для ViewModel,
+        /// назначает DataContext и показывает его.
         /// </summary>
-        /// <param name="kind">Вид окна.</param>
-        /// <param name="factory">Функция создания окна.</param>
-        public void Register(ViewModelKind kind, Func<ViewBase> factory)
-        {
-            factories[kind] = factory;
-        }
-
-        private void OnViewModelOpened(ViewModelBase viewModel)
+        /// <param name="viewModel">ViewModel, для которой нужно окно.</param>
+        private void ShowView(ViewModelBase viewModel)
         {
             if (!factories.TryGetValue(viewModel.Kind, out Func<ViewBase>? factory))
                 throw new InvalidOperationException($"Для вида {viewModel.Kind} не зарегистрировано окно.");
 
             ViewBase view = factory();
             view.DataContext = viewModel;
-            view.Closed += (_, _) => OnViewClosedByUser(viewModel);
+            view.Closed += (_, _) => OnClosedByUser(viewModel);
 
             viewByViewModel.Add(viewModel, view);
 
@@ -60,15 +68,15 @@ namespace Hospital.View.Managers
             view.Show();
         }
 
-        /// <summary>ViewModel закрыта программно: закрываем её окно.</summary>
-        private void OnViewModelClosed(ViewModelBase viewModel)
+        /// <summary>ViewModel закрыта программно.</summary>
+        private void CloseView(ViewModelBase viewModel)
         {
             if (viewByViewModel.Remove(viewModel, out ViewBase? view))
                 view.Close();
         }
 
-        /// <summary>Окно закрыто пользователем: сообщаем менеджеру ViewModel.</summary>
-        private void OnViewClosedByUser(ViewModelBase viewModel)
+        /// <summary>Окно закрыто пользователем, сообщаем менеджеру ViewModel.</summary>
+        private void OnClosedByUser(ViewModelBase viewModel)
         {
             if (viewByViewModel.Remove(viewModel))
                 viewModelManager.Close(viewModel);

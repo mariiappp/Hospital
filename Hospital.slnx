@@ -1,8 +1,11 @@
 <Solution>
   <Project Path="Hospital.BusinessLogical/Hospital.BusinessLogical.csproj" Id="35a2e296-88b2-46d9-b10c-e4e1da7af020" />
+  <Project Path="Hospital.Console/Hospital.Console.csproj" />
   <Project Path="Hospital.DataAccessLayer/Hospital.DataAccessLayer.csproj" Id="082e45a7-4c49-4fca-a57d-385737d70c9d" />
   <Project Path="Hospital.Model/Hospital.Model.csproj" />
+  <Project Path="Hospital.Presenter/Hospital.Presenter.csproj" />
   <Project Path="Hospital.Shared/Hospital.Shared.csproj" />
   <Project Path="Hospital.View/Hospital.View.csproj" Id="ea5aba1a-d87e-4d4e-a320-3aadb034bf34" />
   <Project Path="Hospital.ViewModel/Hospital.ViewModel.csproj" Id="3d18021f-083b-4321-b184-31a99f455727" />
+  <Project Path="Hospital.WinForms/Hospital.WinForms.csproj" />
 </Solution>
